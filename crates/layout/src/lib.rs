@@ -260,8 +260,9 @@ fn layout_elements(
 
                 let mid_y = branch_y_start + branch_area_height / 2.0;
 
+                let bus_x = *cursor_x - 5.0;
                 elements.push(PlacedElement {
-                    x: *cursor_x - 5.0,
+                    x: bus_x,
                     y: branch_y_start,
                     width: 0.0,
                     height: 0.0,
@@ -270,11 +271,20 @@ fn layout_elements(
                 });
 
                 elements.push(PlacedElement {
-                    x: *cursor_x - 5.0,
+                    x: bus_x,
                     y: branch_y_start + branch_area_height,
                     width: 0.0,
                     height: 0.0,
                     kind: ElementKind::WireJunction,
+                    tag: String::new(),
+                });
+
+                elements.push(PlacedElement {
+                    x: bus_x,
+                    y: branch_y_start,
+                    width: 0.0,
+                    height: branch_area_height,
+                    kind: ElementKind::WireVertical,
                     tag: String::new(),
                 });
 
