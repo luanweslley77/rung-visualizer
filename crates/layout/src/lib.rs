@@ -206,9 +206,51 @@ fn layout_elements(
     cursor_x: &mut f64,
     y: f64,
 ) -> Result<f64, LayoutError> {
-    let mut max_height = ROW_HEIGHT;
+    let before = elements.len();
+    layout_series(elems, elements, cursor_x, y)?;
 
-    for elem in elems {
+    let max_height = elements[before..]
+        .iter()
+        .filter(|e| {
+            !matches!(
+                e.kind,
+                ElementKind::WireHorizontal | ElementKind::WireVertical | ElementKind::WireJunction
+            )
+        })
+        .map(|e| e.y - y + e.height)
+        .fold(ROW_HEIGHT, f64::max);
+
+    Ok(max_height)
+}
+
+fn measure_series_width(elements: &[NetworkElement]) -> f64 {
+    let mut w = 0.0;
+    for elem in elements {
+        match elem {
+            NetworkElement::Instr(instr) => {
+                let kind = instruction_to_kind(instr);
+                let (iw, _) = element_size(&kind);
+                w += iw + PADDING;
+            }
+            NetworkElement::Parallel(branches) => {
+                let max_bw = branches
+                    .iter()
+                    .map(|b| measure_series_width(b))
+                    .fold(0.0, f64::max);
+                w += max_bw + PADDING;
+            }
+        }
+    }
+    w
+}
+
+fn layout_series(
+    elements_list: &[NetworkElement],
+    elements: &mut Vec<PlacedElement>,
+    cursor_x: &mut f64,
+    y: f64,
+) -> Result<(), LayoutError> {
+    for elem in elements_list {
         match elem {
             NetworkElement::Instr(instr) => {
                 let kind = instruction_to_kind(instr);
@@ -234,20 +276,13 @@ fn layout_elements(
                 });
 
                 *cursor_x += w + PADDING;
-                if h > max_height {
-                    max_height = h;
-                }
             }
             NetworkElement::Parallel(branches) => {
-                let mut branch_widths = Vec::new();
+                let max_branch_w = branches
+                    .iter()
+                    .map(|b| measure_series_width(b))
+                    .fold(0.0, f64::max);
                 let branch_count = branches.len();
-
-                for branch in branches {
-                    let bw = measure_series_width(branch);
-                    branch_widths.push(bw);
-                }
-                let max_branch_w = branch_widths.into_iter().fold(0.0, f64::max);
-
                 let branch_y_start = y;
                 let branch_area_height = (branch_count as f64) * ROW_HEIGHT
                     + (branch_count.saturating_sub(1) as f64) * BRANCH_SPACING;
@@ -257,8 +292,6 @@ fn layout_elements(
                     let mut bx = *cursor_x;
                     layout_series(branch, elements, &mut bx, by)?;
                 }
-
-                let mid_y = branch_y_start + branch_area_height / 2.0;
 
                 let bus_x = *cursor_x - 5.0;
                 elements.push(PlacedElement {
@@ -290,6 +323,7 @@ fn layout_elements(
 
                 *cursor_x += max_branch_w + PADDING;
 
+                let mid_y = branch_y_start + branch_area_height / 2.0;
                 elements.push(PlacedElement {
                     x: *cursor_x - PADDING,
                     y: mid_y,
@@ -298,57 +332,8 @@ fn layout_elements(
                     kind: ElementKind::WireHorizontal,
                     tag: String::new(),
                 });
-
-                if branch_area_height > max_height {
-                    max_height = branch_area_height;
-                }
             }
         }
-    }
-
-    Ok(max_height)
-}
-
-fn measure_series_width(instructions: &[Instruction]) -> f64 {
-    let mut w = 0.0;
-    for instr in instructions {
-        let kind = instruction_to_kind(instr);
-        let (iw, _) = element_size(&kind);
-        w += iw + PADDING;
-    }
-    w
-}
-
-fn layout_series(
-    instructions: &[Instruction],
-    elements: &mut Vec<PlacedElement>,
-    cursor_x: &mut f64,
-    y: f64,
-) -> Result<(), LayoutError> {
-    for instr in instructions {
-        let kind = instruction_to_kind(instr);
-        let (w, h) = element_size(&kind);
-        let tag = instruction_tag(instr);
-
-        elements.push(PlacedElement {
-            x: *cursor_x,
-            y: y + (ROW_HEIGHT - h) / 2.0,
-            width: w,
-            height: h,
-            kind,
-            tag,
-        });
-
-        elements.push(PlacedElement {
-            x: *cursor_x + w,
-            y: y + ROW_HEIGHT / 2.0,
-            width: PADDING,
-            height: 0.0,
-            kind: ElementKind::WireHorizontal,
-            tag: String::new(),
-        });
-
-        *cursor_x += w + PADDING;
     }
     Ok(())
 }

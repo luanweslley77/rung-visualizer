@@ -2,6 +2,7 @@
 "parser" = []
 "layout" = ["parser"]
 "render" = ["layout"]
+"cli" = ["render", "parser", "layout"]
 "rung-visualizer" = ["parser"]
 
 [options]

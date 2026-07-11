@@ -55,7 +55,7 @@ pub struct Network {
 #[derive(Debug, Clone, PartialEq)]
 pub enum NetworkElement {
     Instr(Instruction),
-    Parallel(Vec<Vec<Instruction>>),
+    Parallel(Vec<Vec<NetworkElement>>),
 }
 
 #[derive(Debug, Clone, PartialEq)]

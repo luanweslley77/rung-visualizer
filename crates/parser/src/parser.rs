@@ -75,11 +75,8 @@ impl LadderParser<'_> {
                     }
                     break;
                 }
-                Some('[') => {
-                    elements.push(NetworkElement::Parallel(self.parse_parallel()?));
-                }
                 Some(_) => {
-                    elements.push(NetworkElement::Instr(self.parse_single_instruction()?));
+                    elements.push(self.parse_network_element()?);
                 }
             }
         }
@@ -87,7 +84,7 @@ impl LadderParser<'_> {
         Ok(Network { elements })
     }
 
-    fn parse_parallel(&mut self) -> Result<Vec<Vec<Instruction>>, ParseError> {
+    fn parse_parallel(&mut self) -> Result<Vec<Vec<NetworkElement>>, ParseError> {
         self.expect_char('[')?;
         let mut branches = Vec::new();
 
@@ -98,7 +95,7 @@ impl LadderParser<'_> {
                 if ch == ',' || ch == ']' {
                     break;
                 }
-                branch.push(self.parse_single_instruction()?);
+                branch.push(self.parse_network_element()?);
             }
             branches.push(branch);
 
@@ -120,6 +117,15 @@ impl LadderParser<'_> {
         }
 
         Ok(branches)
+    }
+
+    fn parse_network_element(&mut self) -> Result<NetworkElement, ParseError> {
+        self.skip_whitespace();
+        match self.chars.peek() {
+            Some('[') => Ok(NetworkElement::Parallel(self.parse_parallel()?)),
+            Some(_) => Ok(NetworkElement::Instr(self.parse_single_instruction()?)),
+            None => Err(ParseError::Ladder("expected instruction or '['".into())),
+        }
     }
 
     fn parse_single_instruction(&mut self) -> Result<Instruction, ParseError> {
