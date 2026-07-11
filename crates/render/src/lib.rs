@@ -1,6 +1,126 @@
 use layout::{ElementKind, LayoutNetwork, LayoutResult};
 use std::fmt::Write;
 
+#[derive(Debug, Clone)]
+pub struct TagInfo {
+    pub name: String,
+    pub data_type: String,
+    pub default_value: Option<String>,
+}
+
+pub fn render_html(
+    layout: &LayoutResult,
+    name: &str,
+    description: &str,
+    inputs: &[TagInfo],
+    outputs: &[TagInfo],
+    locals: &[TagInfo],
+) -> String {
+    let svg = render_svg(layout);
+    let mut html = String::new();
+
+    html.push_str("<!DOCTYPE html>\n");
+    let _ = write!(html, r#"<html lang="pt-BR">"#);
+    html.push_str("<head>");
+    let _ = write!(html, r#"<meta charset="UTF-8"/>"#);
+    let _ = write!(
+        html,
+        r#"<meta name="viewport" content="width=device-width, initial-scale=1.0"/>"#
+    );
+    let _ = write!(html, r#"<title>{name}</title>"#);
+    html.push_str(PAGE_CSS);
+    html.push_str("</head><body>");
+    let _ = write!(html, r#"<div id="app">"#);
+
+    let _ = write!(html, r#"<div class="breadcrumb">{name}</div>"#);
+    html.push_str(r#"<div class="toolbar">"#);
+    html.push_str(r#"<button class="toggle-btn active" onclick="toggle('nome')">📄 Nome</button>"#);
+    html.push_str(
+        r#"<button class="toggle-btn active" onclick="toggle('descricao')">📝 Descrição</button>"#,
+    );
+    html.push_str(r#"<button class="toggle-btn active" onclick="toggle('tags')">🏷️ Tags</button>"#);
+    html.push_str("</div>");
+
+    let _ = write!(
+        html,
+        r#"<div id="nome" class="section"><div class="section-title">Nome</div><div class="section-content">{name}</div></div>"#
+    );
+    let desc_escaped = description
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;");
+    let _ = write!(
+        html,
+        r#"<div id="descricao" class="section"><div class="section-title">Descrição</div><div class="section-content">{desc_escaped}</div></div>"#
+    );
+
+    html.push_str(r#"<div id="tags" class="section"><div class="section-title">Tags</div><div class="section-content">"#);
+    render_tag_group(&mut html, "INPUT", inputs);
+    render_tag_group(&mut html, "OUTPUT", outputs);
+    render_tag_group(&mut html, "LOCAL", locals);
+    html.push_str("</div></div>");
+
+    html.push_str(
+        r#"<div id="ladder" class="section ladder-section"><div class="section-title">Diagrama Ladder</div><div class="ladder-container">"#,
+    );
+    html.push_str(&svg);
+    html.push_str("</div></div>");
+
+    html.push_str("</div>");
+    html.push_str(TOGGLE_JS);
+    html.push_str("</body></html>");
+    html
+}
+
+fn render_tag_group(html: &mut String, group_name: &str, tags: &[TagInfo]) {
+    if tags.is_empty() {
+        return;
+    }
+    let _ = write!(
+        html,
+        r#"<table class="tag-table"><caption>{group_name}</caption><tr><th>Nome</th><th>Tipo</th><th>Valor Padrão</th></tr>"#
+    );
+    for tag in tags {
+        let dv = tag.default_value.as_deref().unwrap_or("-");
+        let _ = write!(
+            html,
+            r#"<tr><td>{name}</td><td>{dt}</td><td>{dv}</td></tr>"#,
+            name = tag.name,
+            dt = tag.data_type,
+            dv = dv
+        );
+    }
+    html.push_str("</table>");
+}
+
+const PAGE_CSS: &str = r#"<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,sans-serif;background:#f5f5f5;color:#222}
+#app{max-width:1200px;margin:0 auto;padding:16px}
+.breadcrumb{font-size:20px;font-weight:700;padding:12px 0;border-bottom:2px solid #0047AB;margin-bottom:12px}
+.toolbar{display:flex;gap:8px;margin-bottom:12px}
+.toggle-btn{font-size:13px;padding:6px 14px;border-radius:4px;border:1.5px solid #0047AB;background:#fff;color:#0047AB;cursor:pointer}
+.toggle-btn.active{background:#0047AB;color:#fff}
+.toggle-btn:hover{opacity:0.8}
+.section{background:#fff;border-radius:6px;border:1px solid #ddd;margin-bottom:12px;overflow:hidden}
+.section-title{font-size:14px;font-weight:600;padding:10px 14px;background:#fafafa;border-bottom:1px solid #eee}
+.section-content{padding:14px;font-size:14px;line-height:1.5;white-space:pre-wrap}
+.ladder-section .section-title{background:#eef4ff}
+.ladder-container{width:100%;overflow:auto;padding:8px;min-height:200px}
+.ladder-container svg{display:block}
+.tag-table{border-collapse:collapse;width:100%;margin-bottom:12px;font-size:13px}
+.tag-table:last-child{margin-bottom:0}
+.tag-table caption{font-weight:600;text-align:left;padding:6px 0;font-size:14px}
+.tag-table th,.tag-table td{border:1px solid #ddd;padding:5px 10px;text-align:left}
+.tag-table th{background:#f0f0f0}
+</style>"#;
+
+const TOGGLE_JS: &str = r#"<script>
+function toggle(id){var e=document.getElementById(id);var b=event&&event.target;
+if(!e)return;if(e.style.display==='none'){e.style.display='';b&&b.classList.add('active')}
+else{e.style.display='none';b&&b.classList.remove('active')}}
+</script>"#;
+
 pub fn render_svg(layout: &LayoutResult) -> String {
     render_svg_impl(layout, true)
 }
