@@ -1,0 +1,8 @@
+# Project-specific clippy configuration
+# Complements the workspace lints defined in Cargo.toml
+# https://doc.rust-lang.org/clippy/configuration.html
+
+# Add project-specific disallowed methods/types as the codebase grows:
+# disallowed-methods = [
+#     { path = "std::mem::transmute", reason = "use safe alternatives" },
+# ]

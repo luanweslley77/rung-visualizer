@@ -1,0 +1,7 @@
+/target
+node_modules/
+lcov.info
+*.lcov
+coverage/
+bun.lock
+bun.lockb

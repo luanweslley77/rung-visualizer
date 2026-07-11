@@ -1,0 +1,7 @@
+[rules]
+"parser" = []
+"rung-visualizer" = ["parser"]
+
+[options]
+strict = true
+check_dev_deps = false

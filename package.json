@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "scripts": {
+    "test": "bun run vitest run",
+    "test:watch": "bun run vitest"
+  },
+  "devDependencies": {
+    "dependency-cruiser": "^16.0.0",
+    "vitest": "^3.0.0"
+  }
+}
