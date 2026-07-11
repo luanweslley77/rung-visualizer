@@ -53,7 +53,7 @@ fn test_timer_width() {
     let result = layout::layout(&networks).unwrap();
     let ton = &result.networks[0].elements[1];
     assert_eq!(ton.width, 160.0);
-    assert_eq!(ton.height, 60.0);
+    assert_eq!(ton.height, 80.0);
 }
 
 #[test]

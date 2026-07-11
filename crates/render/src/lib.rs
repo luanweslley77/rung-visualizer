@@ -496,34 +496,34 @@ fn render_timer(svg: &mut String, x: f64, y: f64, w: f64, h: f64, name: &str, ta
         r#"<rect x="{x}" y="{y}" width="{w}" height="{h}" class="block"/>"#
     );
     let mx = x + w / 2.0;
-    let ty = y + 16.0;
     let _ = write!(
         svg,
-        r#"<text x="{mx}" y="{ty}" class="block-title">{name}</text>"#
+        r#"<text x="{mx}" y="{ty}" class="block-title">{name}</text>"#,
+        ty = y + 16.0
     );
+    if !tag.is_empty() {
+        let _ = write!(
+            svg,
+            r#"<text x="{mx}" y="{ty}" class="block-label">{tag}</text>"#,
+            ty = y + 32.0
+        );
+    }
     let lx = x + 6.0;
     let _ = write!(
         svg,
         r#"<text x="{lx}" y="{ly1}" class="block-label">EN</text>"#,
-        ly1 = y + 32.0
+        ly1 = y + 52.0
     );
     let _ = write!(
         svg,
         r#"<text x="{lx}" y="{ly2}" class="block-label">DN</text>"#,
-        ly2 = y + 44.0
+        ly2 = y + 64.0
     );
     let _ = write!(
         svg,
         r#"<text x="{lx}" y="{ly3}" class="block-label">TT</text>"#,
-        ly3 = y + 56.0
+        ly3 = y + 76.0
     );
-    if !tag.is_empty() {
-        let ty2 = y + h + 14.0;
-        let _ = write!(
-            svg,
-            r#"<text x="{mx}" y="{ty2}" class="tag-text">{tag}</text>"#
-        );
-    }
 }
 
 fn render_counter(svg: &mut String, x: f64, y: f64, w: f64, h: f64, name: &str, tag: &str) {
@@ -532,34 +532,34 @@ fn render_counter(svg: &mut String, x: f64, y: f64, w: f64, h: f64, name: &str, 
         r#"<rect x="{x}" y="{y}" width="{w}" height="{h}" class="block"/>"#
     );
     let mx = x + w / 2.0;
-    let ty = y + 16.0;
     let _ = write!(
         svg,
-        r#"<text x="{mx}" y="{ty}" class="block-title">{name}</text>"#
+        r#"<text x="{mx}" y="{ty}" class="block-title">{name}</text>"#,
+        ty = y + 16.0
     );
+    if !tag.is_empty() {
+        let _ = write!(
+            svg,
+            r#"<text x="{mx}" y="{ty}" class="block-label">{tag}</text>"#,
+            ty = y + 32.0
+        );
+    }
     let lx = x + 6.0;
     let _ = write!(
         svg,
         r#"<text x="{lx}" y="{ly1}" class="block-label">CU</text>"#,
-        ly1 = y + 32.0
+        ly1 = y + 52.0
     );
     let _ = write!(
         svg,
         r#"<text x="{lx}" y="{ly2}" class="block-label">CD</text>"#,
-        ly2 = y + 44.0
+        ly2 = y + 64.0
     );
     let _ = write!(
         svg,
         r#"<text x="{lx}" y="{ly3}" class="block-label">DN</text>"#,
-        ly3 = y + 56.0
+        ly3 = y + 76.0
     );
-    if !tag.is_empty() {
-        let ty2 = y + h + 14.0;
-        let _ = write!(
-            svg,
-            r#"<text x="{mx}" y="{ty2}" class="tag-text">{tag}</text>"#
-        );
-    }
 }
 
 fn render_res(svg: &mut String, x: f64, y: f64, w: f64, h: f64, tag: &str) {
@@ -608,16 +608,16 @@ fn render_compare(svg: &mut String, x: f64, y: f64, w: f64, h: f64, op: &str, ta
     );
     let mx = x + w / 2.0;
     let cy = y + h / 2.0;
-    let cy_adj = cy + 5.0;
     let _ = write!(
         svg,
-        r#"<text x="{mx}" y="{cy_adj}" class="compare-symbol">{op}</text>"#
+        r#"<text x="{mx}" y="{cy_adj}" class="compare-symbol">{op}</text>"#,
+        cy_adj = cy + 5.0
     );
     if !tag.is_empty() {
-        let ty = y + h + 14.0;
         let _ = write!(
             svg,
-            r#"<text x="{mx}" y="{ty}" class="tag-text">{tag}</text>"#
+            r#"<text x="{mx}" y="{ty}" class="block-label">{tag}</text>"#,
+            ty = y + h - 10.0
         );
     }
 }
@@ -628,17 +628,16 @@ fn render_limit(svg: &mut String, x: f64, y: f64, w: f64, h: f64, tag: &str) {
         r#"<rect x="{x}" y="{y}" width="{w}" height="{h}" class="block"/>"#
     );
     let mx = x + w / 2.0;
-    let cy = y + h / 2.0;
-    let cy_adj = cy + 5.0;
     let _ = write!(
         svg,
-        r#"<text x="{mx}" y="{cy_adj}" class="block-title">LIMIT</text>"#
+        r#"<text x="{mx}" y="{ty}" class="block-title">LIMIT</text>"#,
+        ty = y + 16.0
     );
     if !tag.is_empty() {
-        let ty = y + h + 14.0;
         let _ = write!(
             svg,
-            r#"<text x="{mx}" y="{ty}" class="tag-text">{tag}</text>"#
+            r#"<text x="{mx}" y="{ty}" class="block-label">{tag}</text>"#,
+            ty = y + h - 10.0
         );
     }
 }

@@ -80,9 +80,9 @@ const CONTACT_HEIGHT: f64 = 30.0;
 const COIL_WIDTH: f64 = 40.0;
 const COIL_HEIGHT: f64 = 30.0;
 const BLOCK_WIDTH: f64 = 160.0;
-const BLOCK_HEIGHT: f64 = 60.0;
+const BLOCK_HEIGHT: f64 = 80.0;
 const COMPARE_WIDTH: f64 = 100.0;
-const COMPARE_HEIGHT: f64 = 40.0;
+const COMPARE_HEIGHT: f64 = 56.0;
 const PADDING: f64 = 20.0;
 const ROW_HEIGHT: f64 = 30.0;
 const BRANCH_SPACING: f64 = 40.0;
@@ -103,7 +103,7 @@ fn element_size(kind: &ElementKind) -> (f64, f64) {
         | ElementKind::Ge
         | ElementKind::Lt
         | ElementKind::Le => (COMPARE_WIDTH, COMPARE_HEIGHT),
-        ElementKind::Limit => (120.0, 40.0),
+        ElementKind::Limit => (120.0, 56.0),
         ElementKind::WireHorizontal | ElementKind::WireVertical | ElementKind::WireJunction => {
             (0.0, 0.0)
         }
@@ -186,17 +186,13 @@ fn layout_network(network: &Network) -> Result<LayoutNetwork, LayoutError> {
     });
 
     let total_width = right_rail_x + RAIL_WIDTH;
-    let total_height = rung_height
-        + (if rung_height > ROW_HEIGHT {
-            0.0
-        } else {
-            ROW_HEIGHT
-        });
+
+    const TEXT_PAD: f64 = 16.0;
 
     Ok(LayoutNetwork {
         elements,
         width: total_width,
-        height: total_height,
+        height: rung_height + TEXT_PAD,
     })
 }
 
@@ -209,7 +205,7 @@ fn layout_elements(
     let before = elements.len();
     layout_series(elems, elements, cursor_x, y)?;
 
-    let max_height = elements[before..]
+    let non_wire: Vec<&PlacedElement> = elements[before..]
         .iter()
         .filter(|e| {
             !matches!(
@@ -217,10 +213,27 @@ fn layout_elements(
                 ElementKind::WireHorizontal | ElementKind::WireVertical | ElementKind::WireJunction
             )
         })
+        .collect();
+
+    if non_wire.is_empty() {
+        return Ok(ROW_HEIGHT);
+    }
+
+    let min_y = non_wire.iter().map(|e| e.y - y).fold(0.0, f64::min);
+    let max_extent = non_wire
+        .iter()
         .map(|e| e.y - y + e.height)
         .fold(ROW_HEIGHT, f64::max);
 
-    Ok(max_height)
+    let height = (max_extent - min_y).max(ROW_HEIGHT);
+
+    if min_y < 0.0 {
+        for elem in &mut elements[before..] {
+            elem.y -= min_y;
+        }
+    }
+
+    Ok(height)
 }
 
 fn measure_series_width(elements: &[NetworkElement]) -> f64 {
