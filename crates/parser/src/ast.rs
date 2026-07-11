@@ -46,3 +46,83 @@ pub struct Routine {
     pub rung_type: String,
     pub content: String,
 }
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Network {
+    pub elements: Vec<NetworkElement>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum NetworkElement {
+    Instr(Instruction),
+    Parallel(Vec<Vec<Instruction>>),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Instruction {
+    Xic {
+        tag: String,
+    },
+    Xio {
+        tag: String,
+    },
+    Ote {
+        tag: String,
+    },
+    Otl {
+        tag: String,
+    },
+    Otu {
+        tag: String,
+    },
+    Ons {
+        tag: String,
+    },
+    Ton {
+        tag: String,
+    },
+    Tof {
+        tag: String,
+    },
+    Rto {
+        tag: String,
+    },
+    Ctu {
+        tag: String,
+    },
+    Ctd {
+        tag: String,
+    },
+    Res {
+        tag: String,
+    },
+    Eq {
+        tag_a: String,
+        tag_b: String,
+    },
+    Ne {
+        tag_a: String,
+        tag_b: String,
+    },
+    Gt {
+        tag_a: String,
+        tag_b: String,
+    },
+    Ge {
+        tag_a: String,
+        tag_b: String,
+    },
+    Lt {
+        tag_a: String,
+        tag_b: String,
+    },
+    Le {
+        tag_a: String,
+        tag_b: String,
+    },
+    Limit {
+        tag: String,
+        low: String,
+        high: String,
+    },
+}
