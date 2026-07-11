@@ -18,32 +18,32 @@ fn sample_tags() -> Vec<render::TagInfo> {
 #[test]
 fn test_html_has_doctype() {
     let networks = parse_ladder("XIC(A)OTE(B);").unwrap();
-    let result = layout::layout(&networks).unwrap();
-    let html = render::render_html(&result, "Test", "A test", &[], &[], &[]);
+    let grid = ascii::ascii_layout(&networks, None);
+    let html = render::render_html(&grid, "Test", "A test", &[], &[], &[]);
     assert!(html.starts_with("<!DOCTYPE html>"));
 }
 
 #[test]
 fn test_html_contains_title() {
     let networks = parse_ladder("XIC(A);").unwrap();
-    let result = layout::layout(&networks).unwrap();
-    let html = render::render_html(&result, "MyProject", "desc", &[], &[], &[]);
+    let grid = ascii::ascii_layout(&networks, None);
+    let html = render::render_html(&grid, "MyProject", "desc", &[], &[], &[]);
     assert!(html.contains("<title>MyProject</title>"));
 }
 
 #[test]
 fn test_html_contains_breadcrumb() {
     let networks = parse_ladder("XIC(A);").unwrap();
-    let result = layout::layout(&networks).unwrap();
-    let html = render::render_html(&result, "Prog1", "desc", &[], &[], &[]);
+    let grid = ascii::ascii_layout(&networks, None);
+    let html = render::render_html(&grid, "Prog1", "desc", &[], &[], &[]);
     assert!(html.contains("Prog1"));
 }
 
 #[test]
 fn test_html_has_toggle_buttons() {
     let networks = parse_ladder("XIC(A);").unwrap();
-    let result = layout::layout(&networks).unwrap();
-    let html = render::render_html(&result, "X", "y", &[], &[], &[]);
+    let grid = ascii::ascii_layout(&networks, None);
+    let html = render::render_html(&grid, "X", "y", &[], &[], &[]);
     assert!(html.contains("toggle-btn"));
     assert!(html.contains("Nome"));
     assert!(html.contains("Descrição"));
@@ -53,16 +53,16 @@ fn test_html_has_toggle_buttons() {
 #[test]
 fn test_html_contains_description() {
     let networks = parse_ladder("XIC(A);").unwrap();
-    let result = layout::layout(&networks).unwrap();
-    let html = render::render_html(&result, "X", "Um semáforo verde", &[], &[], &[]);
+    let grid = ascii::ascii_layout(&networks, None);
+    let html = render::render_html(&grid, "X", "Um semáforo verde", &[], &[], &[]);
     assert!(html.contains("Um semáforo verde"));
 }
 
 #[test]
 fn test_html_contains_svg() {
     let networks = parse_ladder("XIC(A)OTE(B);").unwrap();
-    let result = layout::layout(&networks).unwrap();
-    let html = render::render_html(&result, "X", "y", &[], &[], &[]);
+    let grid = ascii::ascii_layout(&networks, None);
+    let html = render::render_html(&grid, "X", "y", &[], &[], &[]);
     assert!(html.contains("<svg"));
     assert!(html.contains("ladder-content"));
 }
@@ -70,9 +70,9 @@ fn test_html_contains_svg() {
 #[test]
 fn test_html_contains_tag_tables() {
     let networks = parse_ladder("XIC(A);").unwrap();
-    let result = layout::layout(&networks).unwrap();
+    let grid = ascii::ascii_layout(&networks, None);
     let tags = sample_tags();
-    let html = render::render_html(&result, "X", "y", &tags, &[], &[]);
+    let html = render::render_html(&grid, "X", "y", &tags, &[], &[]);
     assert!(html.contains("INPUT"));
     assert!(html.contains("Sensor1"));
     assert!(html.contains("BOOL"));
@@ -81,9 +81,9 @@ fn test_html_contains_tag_tables() {
 #[test]
 fn test_html_contains_input_output_local_sections() {
     let networks = parse_ladder("XIC(A);").unwrap();
-    let result = layout::layout(&networks).unwrap();
+    let grid = ascii::ascii_layout(&networks, None);
     let t = sample_tags();
-    let html = render::render_html(&result, "X", "y", &t, &t, &t);
+    let html = render::render_html(&grid, "X", "y", &t, &t, &t);
     assert!(html.contains("INPUT"));
     assert!(html.contains("OUTPUT"));
     assert!(html.contains("LOCAL"));
@@ -92,8 +92,8 @@ fn test_html_contains_input_output_local_sections() {
 #[test]
 fn test_html_has_ladder_section() {
     let networks = parse_ladder("XIC(A);").unwrap();
-    let result = layout::layout(&networks).unwrap();
-    let html = render::render_html(&result, "X", "y", &[], &[], &[]);
+    let grid = ascii::ascii_layout(&networks, None);
+    let html = render::render_html(&grid, "X", "y", &[], &[], &[]);
     assert!(html.contains("Diagrama Ladder"));
     assert!(html.contains("ladder-container"));
 }
@@ -101,8 +101,8 @@ fn test_html_has_ladder_section() {
 #[test]
 fn test_html_has_toggle_js() {
     let networks = parse_ladder("XIC(A);").unwrap();
-    let result = layout::layout(&networks).unwrap();
-    let html = render::render_html(&result, "X", "y", &[], &[], &[]);
+    let grid = ascii::ascii_layout(&networks, None);
+    let html = render::render_html(&grid, "X", "y", &[], &[], &[]);
     assert!(html.contains("function toggle"));
 }
 
@@ -128,11 +128,7 @@ fn test_html_with_real_file() {
         return;
     }
     let networks = networks.unwrap();
-    let result = layout::layout(&networks);
-    if result.is_err() {
-        return;
-    }
-    let result = result.unwrap();
+    let grid = ascii::ascii_layout(&networks, None);
     let inputs: Vec<_> = aoi
         .tags
         .input
@@ -164,7 +160,7 @@ fn test_html_with_real_file() {
         })
         .collect();
     let html = render::render_html(
-        &result,
+        &grid,
         &aoi.name,
         &aoi.description,
         &inputs,

@@ -1,8 +1,8 @@
 [rules]
 "parser" = []
-"layout" = ["parser"]
-"render" = ["layout"]
-"cli" = ["render", "parser", "layout"]
+"ascii" = ["parser"]
+"render" = ["ascii"]
+"cli" = ["render", "parser", "ascii"]
 "rung-visualizer" = ["parser"]
 
 [options]

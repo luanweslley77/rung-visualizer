@@ -1,0 +1,42 @@
+version: 4
+origin: studio
+aoi:
+  name: estrela_triangulo_reversao_sem_trava
+  description: ""
+  tags:
+    input:
+      - name: botao_horario
+        dataType: BOOL
+      - name: botao_antihorario
+        dataType: BOOL
+      - name: botao_desliga
+        dataType: BOOL
+        defaultValue: 1
+      - name: rele_termico
+        dataType: BOOL
+        defaultValue: 1
+    output:
+      - name: contator_horario
+        dataType: BOOL
+      - name: contator_antihorario
+        dataType: BOOL
+      - name: contator_estrela
+        dataType: BOOL
+      - name: contator_triangulo
+        dataType: BOOL
+    local:
+      - name: temporizador
+        dataType: TIMER
+        defaultValue:
+          PRE: 5000
+  routines:
+    Logic:
+      type: ld
+      content: >-
+        XIC(rele_termico)XIC(botao_desliga)[[XIC(botao_horario),XIC(botao_antihorario)]XIO(contator_horario)XIO(contator_antihorario),XIC(contator_estrela)]XIO(temporizador.DN)OTE(contator_estrela);
+
+        XIC(contator_estrela)TON(temporizador);
+
+        XIC(rele_termico)XIC(botao_desliga)[[XIC(botao_horario),XIC(botao_antihorario)]XIC(contator_estrela),XIC(contator_horario),XIC(contator_antihorario)][XIO(botao_horario)XIO(contator_horario)OTE(contator_antihorario),XIO(botao_antihorario)XIO(contator_antihorario)OTE(contator_horario)];
+
+        [XIC(contator_horario),XIC(contator_antihorario)]XIO(contator_estrela)OTE(contator_triangulo);

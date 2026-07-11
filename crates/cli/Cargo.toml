@@ -7,6 +7,7 @@ lints.workspace = true
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
+serde_yaml = "0.9"
 render = { path = "../render" }
 parser = { path = "../parser" }
-layout = { path = "../layout" }
+ascii = { path = "../ascii" }

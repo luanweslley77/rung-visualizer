@@ -21,7 +21,6 @@ struct Cli {
 #[derive(Debug)]
 enum CliError {
     Parse(String),
-    Layout(String),
     Io(String),
 }
 
@@ -29,7 +28,6 @@ impl std::fmt::Display for CliError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             CliError::Parse(e) => write!(f, "parse error: {e}"),
-            CliError::Layout(e) => write!(f, "layout error: {e}"),
             CliError::Io(e) => write!(f, "io error: {e}"),
         }
     }
@@ -65,14 +63,14 @@ fn process_file(path: &str, output_dir: Option<&str>) -> Result<(), CliError> {
     let networks = parser::parser::parse_ladder(&first_routine.content)
         .map_err(|e| CliError::Parse(e.to_string()))?;
 
-    let layout_result = layout::layout(&networks).map_err(|e| CliError::Layout(e.to_string()))?;
+    let grid = ascii::ascii_layout(&networks, Some(&build_defaults(&aoi.tags)));
 
     let inputs = convert_tags(&aoi.tags.input);
     let outputs = convert_tags(&aoi.tags.output);
     let locals = convert_tags(&aoi.tags.local);
 
     let html = render::render_html(
-        &layout_result,
+        &grid,
         &aoi.name,
         &aoi.description,
         &inputs,
@@ -110,4 +108,47 @@ fn convert_tags(tags: &[parser::ast::Tag]) -> Vec<TagInfo> {
             default_value: t.default_value.as_ref().map(|v| format!("{v:?}")),
         })
         .collect()
+}
+
+fn build_defaults(tags: &parser::ast::Tags) -> ascii::TagDefaults {
+    let mut defaults = ascii::TagDefaults::new();
+    let all = tags
+        .input
+        .iter()
+        .chain(tags.output.iter())
+        .chain(tags.local.iter());
+    for t in all {
+        let mut params = std::collections::HashMap::new();
+        if let Some(ref dv) = t.default_value {
+            match dv {
+                serde_yaml::Value::Mapping(m) => {
+                    for (k, v) in m {
+                        let key = match k {
+                            serde_yaml::Value::String(s) => s.clone(),
+                            other => format!("{other:?}"),
+                        };
+                        let val = match v {
+                            serde_yaml::Value::Number(n) => n.as_f64().map_or_else(
+                                || format!("{n}"),
+                                |f| {
+                                    if f.fract() == 0.0 {
+                                        format!("{f:.0}")
+                                    } else {
+                                        format!("{f}")
+                                    }
+                                },
+                            ),
+                            serde_yaml::Value::String(s) => s.clone(),
+                            serde_yaml::Value::Bool(b) => b.to_string(),
+                            other => format!("{other:?}"),
+                        };
+                        params.insert(key, val);
+                    }
+                }
+                _ => {}
+            }
+        }
+        defaults.insert(t.name.clone(), params);
+    }
+    defaults
 }

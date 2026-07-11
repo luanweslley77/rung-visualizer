@@ -6,7 +6,8 @@ license = "MIT OR Apache-2.0"
 lints.workspace = true
 
 [dependencies]
-layout = { path = "../layout" }
+ascii = { path = "../ascii" }
 
 [dev-dependencies]
 parser = { path = "../parser" }
+ascii = { path = "../ascii" }

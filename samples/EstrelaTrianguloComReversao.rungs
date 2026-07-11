@@ -1,0 +1,48 @@
+version: 4
+origin: studio
+aoi:
+  name: EstrelaTrianguloComReversao
+  description: ""
+  tags:
+    input:
+      - name: botao_liga_horario
+        dataType: BOOL
+      - name: botao_desliga
+        dataType: BOOL
+        defaultValue: 1
+      - name: rele_termico
+        dataType: BOOL
+        defaultValue: 1
+      - name: botao_liga_antihorario
+        dataType: BOOL
+    output:
+      - name: contator_estrela
+        dataType: BOOL
+      - name: contator_triangulo
+        dataType: BOOL
+      - name: contator_horario
+        dataType: BOOL
+      - name: luz_pronto
+        dataType: BOOL
+      - name: luz_fucionamento
+        dataType: BOOL
+      - name: contator_antihorario
+        dataType: BOOL
+    local:
+      - name: temporizador
+        dataType: TIMER
+        defaultValue:
+          PRE: 6000
+  routines:
+    Logic:
+      type: ld
+      content: >-
+        XIC(rele_termico)XIC(botao_desliga)[XIC(botao_liga_horario),XIC(contator_horario)]XIO(contator_antihorario)OTE(contator_horario);
+
+        XIC(rele_termico)XIC(botao_desliga)[XIC(botao_liga_antihorario),XIC(contator_antihorario)]XIO(contator_horario)OTE(contator_antihorario);
+
+        [XIC(contator_horario),XIC(contator_antihorario)]XIO(contator_triangulo)TON(temporizador);
+
+        [XIC(contator_horario),XIC(contator_antihorario)]XIO(temporizador.DN)XIO(contator_triangulo)OTE(contator_estrela);
+
+        [XIC(contator_horario),XIC(contator_antihorario)][XIC(temporizador.DN),XIC(contator_triangulo)]XIO(contator_estrela)OTE(contator_triangulo);

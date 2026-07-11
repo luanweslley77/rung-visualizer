@@ -64,7 +64,7 @@ aoi:
 
         XIC(MemoriaM00)XIO(MemoriaM01)XIO(Temporizador1.DN)XIO(Temporizador2.EN)XIO(Temporizador3.EN)XIO(Temporizador4.DN)TON(Temporizador1);
 
-        [XIC(Temporizador1.DN),[XIC(Temporizador2.EN),XIC(Temporizador4.DN)]]XIO(Temporizador2.DN)TON(Temporizador2);
+        [XIC(Temporizador1.DN),XIC(Temporizador2.EN),XIC(Temporizador4.DN)]XIO(Temporizador2.DN)TON(Temporizador2);
 
         [XIC(Temporizador2.DN),XIC(Temporizador3.EN)]XIO(Temporizador3.DN)TON(Temporizador3);
 

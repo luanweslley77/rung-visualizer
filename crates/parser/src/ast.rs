@@ -29,7 +29,7 @@ pub struct Tag {
     #[serde(rename = "dataType")]
     pub data_type: DataType,
     #[serde(default, rename = "defaultValue")]
-    pub default_value: Option<HashMap<String, serde_yaml::Value>>,
+    pub default_value: Option<serde_yaml::Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
