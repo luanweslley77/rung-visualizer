@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/parser"]
+members = ["crates/parser", "crates/layout"]
 
 [workspace.lints]
 rust.unsafe_code = "forbid"

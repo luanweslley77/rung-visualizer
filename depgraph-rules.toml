@@ -1,5 +1,6 @@
 [rules]
 "parser" = []
+"layout" = ["parser"]
 "rung-visualizer" = ["parser"]
 
 [options]
