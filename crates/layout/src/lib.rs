@@ -244,6 +244,34 @@ fn measure_series_width(elements: &[NetworkElement]) -> f64 {
     w
 }
 
+fn measure_branch_height(elements: &[NetworkElement]) -> f64 {
+    let mut h = ROW_HEIGHT;
+    for elem in elements {
+        if let NetworkElement::Parallel(branches) = elem {
+            let ph = measure_parallel_height(branches);
+            if ph > h {
+                h = ph;
+            }
+        }
+    }
+    h
+}
+
+fn measure_parallel_height(branches: &[Vec<NetworkElement>]) -> f64 {
+    let total_branch_h: f64 = branches.iter().map(|b| measure_branch_height(b)).sum();
+    total_branch_h + (branches.len().saturating_sub(1) as f64) * BRANCH_SPACING
+}
+
+fn branch_y_offsets(branches: &[Vec<NetworkElement>]) -> Vec<f64> {
+    let mut offsets = Vec::with_capacity(branches.len());
+    let mut y = 0.0;
+    for branch in branches {
+        offsets.push(y);
+        y += measure_branch_height(branch) + BRANCH_SPACING;
+    }
+    offsets
+}
+
 fn layout_series(
     elements_list: &[NetworkElement],
     elements: &mut Vec<PlacedElement>,
@@ -282,13 +310,12 @@ fn layout_series(
                     .iter()
                     .map(|b| measure_series_width(b))
                     .fold(0.0, f64::max);
-                let branch_count = branches.len();
                 let branch_y_start = y;
-                let branch_area_height = (branch_count as f64) * ROW_HEIGHT
-                    + (branch_count.saturating_sub(1) as f64) * BRANCH_SPACING;
+                let branch_area_height = measure_parallel_height(branches);
+                let y_offsets = branch_y_offsets(branches);
 
                 for (i, branch) in branches.iter().enumerate() {
-                    let by = branch_y_start + (i as f64) * (ROW_HEIGHT + BRANCH_SPACING);
+                    let by = branch_y_start + y_offsets[i];
                     let mut bx = *cursor_x;
                     layout_series(branch, elements, &mut bx, by)?;
                 }
@@ -332,6 +359,34 @@ fn layout_series(
                     kind: ElementKind::WireHorizontal,
                     tag: String::new(),
                 });
+
+                let connect_y = y + ROW_HEIGHT / 2.0;
+                if (mid_y - connect_y).abs() > 1.0 {
+                    elements.push(PlacedElement {
+                        x: *cursor_x,
+                        y: mid_y,
+                        width: 0.0,
+                        height: 0.0,
+                        kind: ElementKind::WireJunction,
+                        tag: String::new(),
+                    });
+                    elements.push(PlacedElement {
+                        x: *cursor_x,
+                        y: connect_y,
+                        width: 0.0,
+                        height: 0.0,
+                        kind: ElementKind::WireJunction,
+                        tag: String::new(),
+                    });
+                    elements.push(PlacedElement {
+                        x: *cursor_x,
+                        y: connect_y.min(mid_y),
+                        width: 0.0,
+                        height: (mid_y - connect_y).abs(),
+                        kind: ElementKind::WireVertical,
+                        tag: String::new(),
+                    });
+                }
             }
         }
     }

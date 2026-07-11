@@ -108,6 +108,6 @@ fn test_parse_routines() {
 
 #[test]
 fn test_parse_real_file() {
-    let rungs = parser::parser::parse_file("../../SemaforoComCruzamento.rungs").unwrap();
+    let rungs = parser::parser::parse_file("../../samples/SemaforoComCruzamento.rungs").unwrap();
     assert_eq!(rungs.aoi.name, "SemaforoComCruzamento");
 }
