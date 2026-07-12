@@ -1,4 +1,4 @@
-# RUNG Visualyzer
+# RUNG Visualyzer — Development
 
 Conversor de diagramas Ladder (.rungs) para visualização gráfica.
 Transforma arquivos de automação industrial em diagramas navegáveis via navegador.
