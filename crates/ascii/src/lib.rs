@@ -367,11 +367,11 @@ fn calc_parallel(
 
     for e in &branches[0] {
         let (node, box_part, extra_part) =
-            calc_node(e, cx, wy, extra_start + nested_sum, slot_pad, box_w);
+            calc_node(e, cx, wy, extra_start + nested_max, slot_pad, box_w);
         b0.push(node);
         cx += measure_elem(e, slot_pad, box_w);
         nested_max = nested_max.max(box_part);
-        nested_sum += extra_part;
+        nested_sum = nested_sum.max(extra_part);
     }
 
     let nested_rows = nested_max + nested_sum;
