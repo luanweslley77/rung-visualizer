@@ -174,115 +174,66 @@ aoi:
 ASCII gerado:
 
 ```
- RUNG 0001
-   FinishI11       BootstrapI10                        MemoriaM00
-------[/]-----+--------[ ]---------+---------------( )------+
-              |     MemoriaM00     |                         |
-              +--------[ ]---------+                         |
-
- RUNG 0002                                    +---------------+
-  MemoriaM00  MemoriaM01  T1.DN  T2.EN  T3.EN |      TON      |
------[ ]--------[/]--------[/]------[/]------[/]| Temporizador1 |
-                                                | Pre      10000|
-                                                | Acc           |
-                                                +---------------+
-
- RUNG 0003                                    +---------------+
-      T1.DN      T2.DN                        |      TON      |
--+------[ ]-------+----[/]-------------------| Temporizador2 |
- |    T2.EN       |                            | Pre        3000|
- +------[ ]-------+                            | Acc           |
- |    T4.DN       |                            +---------------+
- +------[ ]-------+
-
- RUNG 0004                                    +---------------+
-      T2.DN      T3.DN                        |      TON      |
--+------[ ]-------+----[/]-------------------| Temporizador3 |
- |    T3.EN       |                            | Pre      10000|
- +------[ ]-------+                            | Acc           |
-                                               +---------------+
-
- RUNG 0005                          +---------------+
- BotaoP.   T2.EN  T3.EN             |      TON      |MemoriaM01
--+---[ ]-----+----[/]----[/]-------| Temporizador4 |---( )----+
- | T4.TT     |                      | Pre        3000|         |
- +---[ ]-----+                      | Acc           |         |
-                                     +---------------+         |
-
- RUNG 0006
-  T1.EN              CarroVerde  PedestreVermelho
--+--[ ]-------------+---( )----------( )----------+
- | T4.TT            |                              |
- +--[ ]-------------+                              |
-
- RUNG 0007
-  T2.EN    CarroAmarelo
------[ ]-------( )--------
-
- RUNG 0008
-  T3.EN    PedestreVerde  CarroVermelho
------[ ]-------( )------------( )--------
-```
-
-### Partida Estrela-Triângulo com Reversão (`EstrelaTrianguloComReversao.rungs`)
-
-Arquivo `.rungs` completo (YAML + ladder text):
-
-```yaml
-version: 4
-origin: studio
-aoi:
-  name: EstrelaTrianguloComReversao
-  tags:
-    input:
-      - name: botao_liga_horario     dataType: BOOL
-      - name: botao_desliga          dataType: BOOL  defaultValue: 1
-      - name: rele_termico           dataType: BOOL  defaultValue: 1
-      - name: botao_liga_antihorario dataType: BOOL
-    output:
-      - name: contator_estrela       dataType: BOOL
-      - name: contator_triangulo     dataType: BOOL
-      - name: contator_horario       dataType: BOOL
-      - name: luz_pronto             dataType: BOOL
-      - name: luz_fucionamento       dataType: BOOL
-      - name: contator_antihorario   dataType: BOOL
-    local:
-      - name: temporizador
-        dataType: TIMER
-        defaultValue:
-          PRE: 6000
-  routines:
-    Logic:
-      type: ld
-      content: >-
-        XIC(rele_termico)XIC(botao_desliga)
-        [XIC(botao_liga_horario),XIC(contator_horario)]
-        XIO(contator_antihorario)OTE(contator_horario);
-
-        XIC(rele_termico)XIC(botao_desliga)
-        [XIC(botao_liga_antihorario),XIC(contator_antihorario)]
-        XIO(contator_horario)OTE(contator_antihorario);
-
-        [XIC(contator_horario),XIC(contator_antihorario)]
-        XIO(contator_triangulo)TON(temporizador);
-
-        [XIC(contator_horario),XIC(contator_antihorario)]
-        XIO(temporizador.DN)XIO(contator_triangulo)
-        OTE(contator_estrela);
-
-        [XIC(contator_horario),XIC(contator_antihorario)]
-        [XIC(temporizador.DN),XIC(contator_triangulo)]
-        XIO(contator_estrela)OTE(contator_triangulo);
-```
-
-ASCII gerado (Rung 5):
-
-```
- RUNG 0005
-   contator_horario         temporizador.DN     contator_estrela    contator_triangulo
--+-------[ ]--------+----+-------[ ]----------+---------[/]--------------( )------
- | contator_antihor |    | contator_triang  |
- +-------[ ]--------+    +-------[ ]--------+
+|                                                                                                                                   |
+| RUNG 0001                                                                                                                         |
+|   FinishI11       BootstrapI10                                                                                        MemoriaM00  |
+|------[/]-----+--------[ ]---------+--------------------------------------------------------------------------------------( )------|
+|              |     MemoriaM00     |                                                                                               |
+|              +--------[ ]---------+                                                                                               |
+|                                                                                                                                   |
+|                                                                                                                                   |
+| RUNG 0002                                                                                                        +---------------+|
+|   MemoriaM00    MemoriaM01    Temporizador1.DN    Temporizador2.EN    Temporizador3.EN    Temporizador4.DN       |      TON      ||
+|------[ ]-----------[/]--------------[/]-----------------[/]-----------------[/]-----------------[/]--------------| Temporizador1 ||
+|                                                                                                                  | Pre           ||
+|                                                                                                                  | Acc           ||
+|                                                                                                                  +---------------+|
+|                                                                                                                                   |
+|                                                                                                                                   |
+|                                                                                                                                   |
+| RUNG 0003                                                                                                        +---------------+|
+|      Temporizador1.DN        Temporizador2.DN                                                                    |      TON      ||
+|-+----------[ ]-----------+---------[/]---------------------------------------------------------------------------| Temporizador2 ||
+| |    Temporizador2.EN    |                                                                                       | Pre           ||
+| +----------[ ]-----------+                                                                                       | Acc           ||
+| |    Temporizador4.DN    |                                                                                       +---------------+|
+| +----------[ ]-----------+                                                                                                        |
+|                                                                                                                                   |
+|                                                                                                                                   |
+| RUNG 0004                                                                                                        +---------------+|
+|      Temporizador2.DN        Temporizador3.DN                                                                    |      TON      ||
+|-+----------[ ]-----------+---------[/]---------------------------------------------------------------------------| Temporizador3 ||
+| |    Temporizador3.EN    |                                                                                       | Pre           ||
+| +----------[ ]-----------+                                                                                       | Acc           ||
+|                                                                                                                  +---------------+|
+|                                                                                                                                   |
+|                                                                                                                                   |
+|                                                                                                                                   |
+| RUNG 0005                                                                                          +---------------+              |
+|      BotaoPedestreI00        Temporizador2.EN    Temporizador3.EN                                  |      TON      |  MemoriaM01  |
+|-+----------[ ]-----------+---------[/]-----------------[/]-----------------------------------------| Temporizador4 |-----( )------|
+| |    Temporizador4.TT    |                                                                         | Pre           |              |
+| +----------[ ]-----------+                                                                         | Acc           |              |
+|                                                                                                    +---------------+              |
+|                                                                                                                                   |
+|                                                                                                                                   |
+|                                                                                                                                   |
+| RUNG 0006                                                                                                                         |
+|      Temporizador1.EN                                                                       CarroVerdeQ00    PedestreVermelhoQ11  |
+|-+----------[ ]-----------+-----------------------------------------------------------------------( )-----------------( )----------|
+| |    Temporizador4.TT    |                                                                                                        |
+| +----------[ ]-----------+                                                                                                        |
+|                                                                                                                                   |
+|                                                                                                                                   |
+| RUNG 0007                                                                                                                         |
+|   Temporizador2.EN                                                                                               CarroAmareloQ01  |
+|---------[ ]------------------------------------------------------------------------------------------------------------( )--------|
+|                                                                                                                                   |
+|                                                                                                                                   |
+| RUNG 0008                                                                                                                         |
+|   Temporizador3.EN                                                                          PedestreVerdeQ10    CarroVermelhoQ02  |
+|---------[ ]---------------------------------------------------------------------------------------( )-----------------( )---------|
+|                                                                                                                                   |
 ```
 
 ### Como gerar
