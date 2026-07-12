@@ -1,16 +1,16 @@
 # Graph Report - rung-visualyzer  (2026-07-11)
 
 ## Corpus Check
-- 91 files · ~84,998 words
+- 91 files · ~85,378 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1172 nodes · 1424 edges · 83 communities (73 shown, 10 thin omitted)
+- 1176 nodes · 1444 edges · 83 communities (73 shown, 10 thin omitted)
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 61 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `5c0fc77b`
+- Built from commit: `50b11384`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -91,15 +91,15 @@
 
 ## God Nodes (most connected - your core abstractions)
 1. `parse_ladder()` - 61 edges
-2. `NetworkElement` - 20 edges
+2. `NetworkElement` - 23 edges
 3. `Code Review and Quality` - 19 edges
 4. `ParseError` - 18 edges
 5. `layout_rung()` - 17 edges
 6. `compilerOptions` - 17 edges
 7. `Security and Hardening` - 16 edges
 8. `Grid` - 15 edges
-9. `Security Checklist` - 15 edges
-10. `Git Workflow and Versioning` - 15 edges
+9. `Instruction` - 15 edges
+10. `Security Checklist` - 15 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `test_html_with_real_file()` --calls--> `parse_file()`  [INFERRED]
@@ -123,8 +123,8 @@ Cohesion: 0.06
 Nodes (55): test_compare_width(), test_contact_width(), test_ctu_width(), test_elements_are_in_order(), test_layout_real_rung(), test_multiple_networks(), test_parallel_branches_increase_height(), test_series_element_count() (+47 more)
 
 ### Community 1 - "lib.rs"
-Cohesion: 0.15
-Nodes (41): ascii_layout(), AsciiGrid, AsciiNetwork, box_parts(), calc_node(), calc_parallel(), calc_plan(), flat_branches() (+33 more)
+Cohesion: 0.14
+Nodes (45): ascii_layout(), AsciiGrid, AsciiNetwork, box_below(), box_parts(), branch_has_box(), branches_have_box(), calc_node() (+37 more)
 
 ### Community 2 - "Worked example: Agent Teams for competing-hypothesis debugging"
 Cohesion: 0.06
@@ -381,9 +381,9 @@ _Questions this graph is uniquely positioned to answer:_
 - **Why does `parse_ladder()` connect `parse_ladder` to `lib.rs`, `ParseError`?**
   _High betweenness centrality (0.015) - this node is a cross-community bridge._
 - **Why does `Network` connect `lib.rs` to `ast.rs`, `parse_ladder`, `ParseError`, `lib.rs`?**
-  _High betweenness centrality (0.008) - this node is a cross-community bridge._
+  _High betweenness centrality (0.007) - this node is a cross-community bridge._
 - **Why does `NetworkElement` connect `lib.rs` to `ast.rs`, `ParseError`, `lib.rs`?**
-  _High betweenness centrality (0.006) - this node is a cross-community bridge._
+  _High betweenness centrality (0.005) - this node is a cross-community bridge._
 - **Are the 54 inferred relationships involving `parse_ladder()` (e.g. with `show_all_networks()` and `gives_parallel_branches_separate_lanes()`) actually correct?**
   _`parse_ladder()` has 54 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `$schema`, `@opencode-ai/plugin`, `IMPORTANT: keep the reminder string free of backticks and $(...) constructs.` to the rest of the system?**
@@ -391,4 +391,4 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `parse_ladder` be split into smaller, more focused modules?**
   _Cohesion score 0.06253652834599649 - nodes in this community are weakly interconnected._
 - **Should `lib.rs` be split into smaller, more focused modules?**
-  _Cohesion score 0.14795918367346939 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.14078374455732948 - nodes in this community are weakly interconnected._
