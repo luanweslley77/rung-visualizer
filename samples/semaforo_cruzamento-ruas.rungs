@@ -1,0 +1,60 @@
+version: 4
+origin: studio
+aoi:
+  name: semaforo_cruzamento
+  description: Usamos 4 temporizadores um para cada intervalo de tempo, e comparadores sem usar nenhuma logica booleana
+  tags:
+    input: []
+    output:
+      - name: vermelho_a_2
+        dataType: BOOL
+      - name: amarelo_a_1
+        dataType: BOOL
+      - name: verde_a_0
+        dataType: BOOL
+      - name: vermelho_b_5
+        dataType: BOOL
+      - name: amarelo_b_4
+        dataType: BOOL
+      - name: verde_b_3
+        dataType: BOOL
+    local:
+      - name: temporizador_0
+        dataType: TIMER
+        defaultValue:
+          PRE: 10000
+      - name: temporizador_1
+        dataType: TIMER
+        defaultValue:
+          PRE: 5000
+      - name: temporizador_2
+        dataType: TIMER
+        defaultValue:
+          PRE: 10000
+      - name: temporizador_3
+        dataType: TIMER
+        defaultValue:
+          PRE: 5000
+  routines:
+    Logic:
+      type: ld
+      content: >-
+        XIO(temporizador_3.DN)TON(temporizador_0);
+
+        XIC(temporizador_0.DN)TON(temporizador_1);
+
+        XIC(temporizador_1.DN)TON(temporizador_2);
+
+        XIC(temporizador_2.DN)TON(temporizador_3);
+
+        [LT(temporizador_2.ACC,10000)GE(temporizador_2.ACC,0)GE(temporizador_1.ACC,5000),LT(temporizador_3.ACC,5000)GE(temporizador_3.ACC,0)GE(temporizador_2.ACC,10000)]OTE(vermelho_a_2);
+
+        LT(temporizador_1.ACC,5000)GE(temporizador_1.ACC,0)GE(temporizador_0.ACC,10000)OTE(amarelo_a_1);
+
+        LT(temporizador_0.ACC,10000)GE(temporizador_0.ACC,0)OTE(verde_a_0);
+
+        [LT(temporizador_0.ACC,10000)GE(temporizador_0.ACC,0),LT(temporizador_1.ACC,5000)GE(temporizador_1.ACC,0)GE(temporizador_0.ACC,10000)]OTE(vermelho_b_5);
+
+        LT(temporizador_3.ACC,5000)GE(temporizador_3.ACC,0)GE(temporizador_2.ACC,10000)OTE(amarelo_b_4);
+
+        LT(temporizador_2.ACC,10000)GE(temporizador_2.ACC,0)GE(temporizador_1.ACC,5000)OTE(verde_b_3);

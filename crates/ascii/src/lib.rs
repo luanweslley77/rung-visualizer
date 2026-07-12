@@ -98,13 +98,30 @@ fn flat_branches(branches: &[Vec<NetworkElement>]) -> Vec<Vec<NetworkElement>> {
     for b in branches {
         if b.len() == 1 {
             if let NetworkElement::Parallel(inner) = &b[0] {
-                out.extend(flat_branches(inner));
-                continue;
+                if !branches_have_box(inner) {
+                    out.extend(flat_branches(inner));
+                    continue;
+                }
             }
         }
         out.push(b.clone());
     }
     out
+}
+
+fn branches_have_box(branches: &[Vec<NetworkElement>]) -> bool {
+    branches.iter().any(|b| branch_has_box(b))
+}
+
+fn branch_has_box(b: &[NetworkElement]) -> bool {
+    b.iter().any(element_has_box)
+}
+
+fn element_has_box(e: &NetworkElement) -> bool {
+    match e {
+        NetworkElement::Instr(i) => is_box(i),
+        NetworkElement::Parallel(branches) => branches_have_box(branches),
+    }
 }
 
 fn layout_rung(
@@ -160,8 +177,15 @@ struct Plan {
 }
 
 enum PlanNode {
-    Instr { x: usize, instr: Instruction },
-    BoxNode { x: usize, instr: Instruction },
+    Instr {
+        x: usize,
+        instr: Instruction,
+    },
+    BoxNode {
+        x: usize,
+        instr: Instruction,
+        wy: usize,
+    },
     Parallel(ParallelPlan),
 }
 
@@ -225,7 +249,7 @@ fn node_height(node: &PlanNode) -> usize {
                 last_wire.max(nested_h) + 1
             }
         }
-        PlanNode::BoxNode { .. } => WIRE + 5,
+        PlanNode::BoxNode { wy, instr, .. } => wy + box_below(instr) + 1,
         _ => 0,
     }
 }
@@ -240,12 +264,14 @@ fn calc_node(
     match e {
         NetworkElement::Instr(instr) => {
             if is_box(instr) {
+                let bl = box_below(instr);
                 (
                     PlanNode::BoxNode {
                         x,
                         instr: instr.clone(),
+                        wy,
                     },
-                    0,
+                    bl,
                 )
             } else {
                 (
@@ -304,12 +330,11 @@ fn calc_parallel(
         .map(|b| measure_series(b, slot_pad))
         .collect();
     let mut max_w = *widths.iter().max().unwrap_or(&0);
-    let mut pad = (max_w.saturating_sub(widths[0])) / 2;
-    if pad < 2 {
-        max_w = widths[0] + 4;
-        pad = 2;
+    for &w in &widths {
+        max_w = max_w.max(w + 4);
     }
     let rx = x + max_w + 1;
+    let pad = (max_w.saturating_sub(widths[0])) / 2;
 
     let mut b0 = Vec::new();
     let mut cx = x + 1 + pad;
@@ -319,15 +344,17 @@ fn calc_parallel(
         let (node, rows) = calc_node(e, cx, wy, extra_start + nested_rows, slot_pad);
         b0.push(node);
         cx += measure_elem(e, slot_pad);
-        nested_rows += rows;
+        nested_rows = nested_rows.max(rows);
     }
 
     let mut b_row = extra_start + nested_rows;
     let mut extra_list = Vec::new();
 
     for b in branches.iter().skip(1) {
-        let tag_r = b_row;
-        let wire_r = b_row + 1;
+        let has_box = branch_has_box(b);
+        let extra_pad = if has_box { 1 } else { 0 };
+        let tag_r = b_row + extra_pad;
+        let wire_r = tag_r + 1;
         let bw = measure_series(b, slot_pad);
         let p = (max_w.saturating_sub(bw)) / 2;
         let mut bn = Vec::new();
@@ -338,10 +365,11 @@ fn calc_parallel(
             ec += measure_elem(e, slot_pad);
         }
         extra_list.push((tag_r, bn));
-        b_row = wire_r + 1;
+        b_row = if has_box { wire_r + 4 } else { wire_r + 1 };
     }
 
-    let total = nested_rows + (branches.len().saturating_sub(1)) * 2;
+    let max_extra_h = b_row.saturating_sub(extra_start.max(1));
+    let total = nested_rows.max(max_extra_h);
 
     (
         PlanNode::Parallel(ParallelPlan {
@@ -359,29 +387,35 @@ fn render_plan(plan: &Plan, g: &mut Grid, defaults: Option<&TagDefaults>) -> usi
     let mut lowest = WIRE;
     let sp = plan.slot_pad;
     for node in &plan.nodes {
-        let lo = render_node(node, g, defaults, sp);
+        let lo = render_node(node, g, defaults, sp, WIRE);
         lowest = lowest.max(lo);
     }
     lowest
 }
 
-fn render_node(node: &PlanNode, g: &mut Grid, defaults: Option<&TagDefaults>, sp: usize) -> usize {
+fn render_node(
+    node: &PlanNode,
+    g: &mut Grid,
+    defaults: Option<&TagDefaults>,
+    sp: usize,
+    wy: usize,
+) -> usize {
     match node {
         PlanNode::Instr { x, instr } => {
             let slot = slot_width(instr, sp);
             let s = sym(instr);
             let l = lab(instr);
             let sx = x + slot.saturating_sub(s.chars().count()) / 2;
-            g.put_str(WIRE, sx, s);
+            g.put_str(wy, sx, s);
             if !l.is_empty() {
                 let lx = x + slot.saturating_sub(l.chars().count()) / 2;
-                g.put_str(TAG, lx, &l);
+                g.put_str(wy.saturating_sub(1), lx, &l);
             }
-            WIRE
+            wy
         }
-        PlanNode::BoxNode { x, instr } => render_box(instr, g, *x, defaults),
+        PlanNode::BoxNode { x, instr, wy } => render_box(instr, g, *x, *wy, defaults),
         PlanNode::Parallel(pp) => {
-            let lowest = render_parallel(pp, g, defaults, sp);
+            let lowest = render_parallel(pp, g, defaults, sp, wy);
             lowest
         }
     }
@@ -392,22 +426,23 @@ fn render_parallel(
     g: &mut Grid,
     defaults: Option<&TagDefaults>,
     sp: usize,
+    wy: usize,
 ) -> usize {
     let multi = !pp.extra.is_empty();
     if multi {
-        g.put(WIRE, pp.x, '+');
-        g.put(WIRE, pp.rx, '+');
+        g.put(wy, pp.x, '+');
+        g.put(wy, pp.rx, '+');
     }
 
     for node in &pp.b0 {
-        render_node(node, g, defaults, sp);
+        render_node(node, g, defaults, sp, wy);
     }
 
     for node in &pp.b0 {
-        render_tags(node, g, TAG, sp);
+        render_tags(node, g, wy.saturating_sub(1), sp);
     }
 
-    let mut lowest = WIRE;
+    let mut lowest = wy;
     for (tag_r, branch_nodes) in &pp.extra {
         let wire_r = tag_r + 1;
         g.ensure_rows(wire_r + 1);
@@ -418,7 +453,7 @@ fn render_parallel(
         g.put(wire_r, pp.rx, '+');
 
         for node in branch_nodes {
-            render_node_at(node, g, wire_r, sp);
+            render_node_at(node, g, wire_r, sp, defaults);
         }
         for node in branch_nodes {
             render_tags(node, g, *tag_r, sp);
@@ -427,8 +462,8 @@ fn render_parallel(
     }
 
     if multi {
-        let first_tag = WIRE + 1;
-        let last_wire = pp.extra.last().map(|(t, _)| t + 1).unwrap_or(WIRE);
+        let first_tag = wy + 1;
+        let last_wire = pp.extra.last().map(|(t, _)| t + 1).unwrap_or(wy);
         for r in first_tag..=last_wire {
             if g.cells[r][pp.x] != '+' {
                 g.put(r, pp.x, '|');
@@ -442,7 +477,13 @@ fn render_parallel(
     lowest
 }
 
-fn render_node_at(node: &PlanNode, g: &mut Grid, row: usize, sp: usize) {
+fn render_node_at(
+    node: &PlanNode,
+    g: &mut Grid,
+    row: usize,
+    sp: usize,
+    defaults: Option<&TagDefaults>,
+) {
     match node {
         PlanNode::Instr { x, instr } => {
             if !is_box(instr) {
@@ -452,9 +493,11 @@ fn render_node_at(node: &PlanNode, g: &mut Grid, row: usize, sp: usize) {
                 g.put_str(row, sx, s);
             }
         }
-        PlanNode::BoxNode { .. } => {}
+        PlanNode::BoxNode { x, instr, .. } => {
+            render_box(instr, g, *x, row, defaults);
+        }
         PlanNode::Parallel(pp) => {
-            render_parallel(pp, g, None, sp);
+            render_parallel(pp, g, defaults, sp, row);
         }
     }
 }
@@ -512,20 +555,21 @@ fn render_box(
     instr: &Instruction,
     g: &mut Grid,
     x: usize,
+    wy: usize,
     defaults: Option<&TagDefaults>,
 ) -> usize {
     let (kind, tag, fields) = box_parts(instr, defaults);
     let ib = BOX_W - 2;
 
-    g.put_str(HDR, x, &format!("+{:-^w$}+", "", w = ib));
-    g.put_str(TAG, x, &format!("|{:^w$}|", kind, w = ib));
-    g.put_str(WIRE, x, &format!("| {:<w$}|", tag, w = ib - 1));
+    g.put_str(wy.saturating_sub(2), x, &format!("+{:-^w$}+", "", w = ib));
+    g.put_str(wy.saturating_sub(1), x, &format!("|{:^w$}|", kind, w = ib));
+    g.put_str(wy, x, &format!("| {:<w$}|", tag, w = ib - 1));
 
     for (i, f) in fields.iter().enumerate() {
-        g.put_str(WIRE + 1 + i, x, &format!("| {:<w$}|", f, w = ib - 1));
+        g.put_str(wy + 1 + i, x, &format!("| {:<w$}|", f, w = ib - 1));
     }
 
-    let br = WIRE + 1 + fields.len();
+    let br = wy + 1 + fields.len();
     g.put_str(br, x, &format!("+{:-^w$}+", "", w = ib));
     br + 1
 }
@@ -598,6 +642,14 @@ fn is_box(i: &Instruction) -> bool {
             | Instruction::Res { .. }
             | Instruction::Limit { .. }
     )
+}
+
+fn box_below(instr: &Instruction) -> usize {
+    1 + match instr {
+        Instruction::Limit { .. } => 3,
+        _ if is_box(instr) => 2,
+        _ => 0,
+    }
 }
 
 fn is_out(i: &Instruction) -> bool {

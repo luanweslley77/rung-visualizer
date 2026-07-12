@@ -1,0 +1,84 @@
+version: 4
+origin: studio
+aoi:
+  name: nested_parallels
+  description: Testes de parallels aninhadas com TONs e multiples branches
+  tags:
+    input:
+      - name: start
+        dataType: BOOL
+      - name: a
+        dataType: BOOL
+      - name: b
+        dataType: BOOL
+      - name: c
+        dataType: BOOL
+      - name: d
+        dataType: BOOL
+      - name: stop
+        dataType: BOOL
+    output:
+      - name: q1
+        dataType: BOOL
+      - name: q2
+        dataType: BOOL
+      - name: q3
+        dataType: BOOL
+      - name: q4
+        dataType: BOOL
+      - name: q5
+        dataType: BOOL
+      - name: q6
+        dataType: BOOL
+      - name: q7
+        dataType: BOOL
+      - name: q8
+        dataType: BOOL
+      - name: q9
+        dataType: BOOL
+    local:
+      - name: t0
+        dataType: TIMER
+        defaultValue:
+          PRE: 1000
+      - name: t1
+        dataType: TIMER
+        defaultValue:
+          PRE: 2000
+      - name: t2
+        dataType: TIMER
+        defaultValue:
+          PRE: 3000
+      - name: t3
+        dataType: TIMER
+        defaultValue:
+          PRE: 4000
+      - name: t4
+        dataType: TIMER
+        defaultValue:
+          PRE: 5000
+      - name: t5
+        dataType: TIMER
+        defaultValue:
+          PRE: 6000
+  routines:
+    Logic:
+      type: ld
+      content: >-
+        XIC(a)[XIC(b),XIC(c)]OTE(q1);
+
+        XIC(a)[TON(t0),XIC(c)]OTE(q2);
+
+        XIC(a)[XIC(b),TON(t1)]OTE(q3);
+
+        [TON(t0),TON(t1)]OTE(q4);
+
+        [TON(t0),TON(t1),TON(t2)]OTE(q5);
+
+        [XIC(a)[XIC(b),XIC(c)],TON(t0)]OTE(q6);
+
+        [TON(t0),XIC(a)[XIC(b),XIC(c)]]OTE(q7);
+
+        [XIC(a)[TON(t0),XIC(b)],XIC(c)[XIC(d),TON(t1)]]OTE(q8);
+
+        XIC(start)[[TON(t2),TON(t3)],[TON(t4),XIC(a)]]XIC(stop)OTE(q9);
