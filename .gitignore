@@ -1,7 +1,31 @@
+# Rust
 /target
-node_modules/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Generated output (sample HTML goes to /tmp by default)
+out/
+
+# Coverage
 lcov.info
 *.lcov
 coverage/
+
+# Node (depcruise)
+node_modules/
+
+# Bun
 bun.lock
 bun.lockb
+
+# Random temp files
+Arquivo de texto.txt
