@@ -375,7 +375,7 @@ fn calc_parallel(
     }
 
     let nested_rows = nested_max + nested_sum;
-    let mut b_row = extra_start + nested_rows;
+    let mut b_row = extra_start.max(wy + nested_rows + 1);
     let mut extra_list = Vec::new();
 
     for b in branches.iter().skip(1) {
