@@ -171,7 +171,7 @@ aoi:
         XIC(Temporizador3.EN)OTE(PedestreVerdeQ10)OTE(CarroVermelhoQ02);
 ```
 
-ASCII gerado (Rungs 1-4):
+ASCII gerado:
 
 ```
  RUNG 0001
@@ -183,14 +183,14 @@ ASCII gerado (Rungs 1-4):
  RUNG 0002                                    +---------------+
   MemoriaM00  MemoriaM01  T1.DN  T2.EN  T3.EN |      TON      |
 -----[ ]--------[/]--------[/]------[/]------[/]| Temporizador1 |
-                                                | Pre           |
+                                                | Pre      10000|
                                                 | Acc           |
                                                 +---------------+
 
  RUNG 0003                                    +---------------+
       T1.DN      T2.DN                        |      TON      |
 -+------[ ]-------+----[/]-------------------| Temporizador2 |
- |    T2.EN       |                            | Pre           |
+ |    T2.EN       |                            | Pre        3000|
  +------[ ]-------+                            | Acc           |
  |    T4.DN       |                            +---------------+
  +------[ ]-------+
@@ -198,14 +198,14 @@ ASCII gerado (Rungs 1-4):
  RUNG 0004                                    +---------------+
       T2.DN      T3.DN                        |      TON      |
 -+------[ ]-------+----[/]-------------------| Temporizador3 |
- |    T3.EN       |                            | Pre           |
+ |    T3.EN       |                            | Pre      10000|
  +------[ ]-------+                            | Acc           |
                                                +---------------+
 
  RUNG 0005                          +---------------+
  BotaoP.   T2.EN  T3.EN             |      TON      |MemoriaM01
 -+---[ ]-----+----[/]----[/]-------| Temporizador4 |---( )----+
- | T4.TT     |                      | Pre           |         |
+ | T4.TT     |                      | Pre        3000|         |
  +---[ ]-----+                      | Acc           |         |
                                      +---------------+         |
 
@@ -275,14 +275,14 @@ aoi:
         XIO(contator_estrela)OTE(contator_triangulo);
 ```
 
-ASCII gerado (Rung 5 — a mais complexa):
+ASCII gerado (Rung 5):
 
 ```
  RUNG 0005
-   contator_horario    temporizador.DN  contator_estrela  contator_triangulo
--+-------[ ]--------+-----[/]----------+------[/]--------------( )----
- | contator_antihor |  contator_triang |
- +-------[ ]--------+-----[ ]----------+
+   contator_horario         temporizador.DN     contator_estrela    contator_triangulo
+-+-------[ ]--------+----+-------[ ]----------+---------[/]--------------( )------
+ | contator_antihor |    | contator_triang  |
+ +-------[ ]--------+    +-------[ ]--------+
 ```
 
 ### Como gerar
