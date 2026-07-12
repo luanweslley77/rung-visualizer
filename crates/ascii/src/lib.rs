@@ -20,13 +20,15 @@ const MIN_IW: usize = 94;
 struct Grid {
     cells: Vec<Vec<char>>,
     cols: usize,
+    box_w: usize,
 }
 
 impl Grid {
-    fn new(cols: usize) -> Self {
+    fn new(cols: usize, box_w: usize) -> Self {
         Self {
             cells: vec![vec![' '; cols]],
             cols,
+            box_w,
         }
     }
     fn ensure_rows(&mut self, n: usize) {
@@ -64,19 +66,20 @@ impl Grid {
 }
 
 pub fn ascii_layout(networks: &[Network], defaults: Option<&TagDefaults>) -> AsciiGrid {
-    let iw = inner_width(networks);
+    let box_w = calc_box_width(networks);
+    let iw = inner_width(networks, box_w);
     AsciiGrid {
         networks: networks
             .iter()
             .enumerate()
-            .map(|(i, n)| layout_rung(n, i + 1, iw, defaults))
+            .map(|(i, n)| layout_rung(n, i + 1, iw, defaults, box_w))
             .collect(),
     }
 }
 
-fn inner_width(nets: &[Network]) -> usize {
+fn inner_width(nets: &[Network], box_w: usize) -> usize {
     nets.iter()
-        .map(|n| measure_series(&flatten(&n.elements), 4))
+        .map(|n| measure_series(&flatten(&n.elements), 4, box_w))
         .max()
         .map_or(MIN_IW, |w| MIN_IW.max(w + 6))
 }
@@ -124,13 +127,23 @@ fn element_has_box(e: &NetworkElement) -> bool {
     }
 }
 
+fn element_renders_box_at_wire(e: &NetworkElement) -> bool {
+    match e {
+        NetworkElement::Instr(i) => is_box(i),
+        NetworkElement::Parallel(branches) => {
+            !branches.is_empty() && branches[0].iter().any(element_renders_box_at_wire)
+        }
+    }
+}
+
 fn layout_rung(
     network: &Network,
     num: usize,
     iw: usize,
     defaults: Option<&TagDefaults>,
+    box_w: usize,
 ) -> AsciiNetwork {
-    let mut g = Grid::new(iw + 2);
+    let mut g = Grid::new(iw + 2, box_w);
     g.horiz(WIRE, 1, iw, '-');
     g.put_str(HDR, 1, &format!(" RUNG {num:04}"));
 
@@ -151,14 +164,14 @@ fn layout_rung(
 
     let mut pad: usize = 4;
     while pad > 2 {
-        let total = measure_series(&elements, pad);
+        let total = measure_series(&elements, pad, box_w);
         if total + 6 <= iw {
             break;
         }
         pad -= 1;
     }
 
-    let plan = calc_plan(&left_elems, 2, &right_elems, iw, WIRE, pad);
+    let plan = calc_plan(&left_elems, 2, &right_elems, iw, WIRE, pad, box_w);
     let lowest = render_plan(&plan, &mut g, defaults);
 
     g.ensure_rows(lowest + 2);
@@ -204,23 +217,24 @@ fn calc_plan(
     iw: usize,
     wy: usize,
     pad: usize,
+    box_w: usize,
 ) -> Plan {
     let mut nodes = Vec::new();
     let mut x = start_x;
 
     for e in left {
-        let w = measure_elem(e, pad);
-        let (node, _rows) = calc_node(e, x, wy, wy + 1, pad);
+        let w = measure_elem(e, pad, box_w);
+        let (node, _, _) = calc_node(e, x, wy, wy + 1, pad, box_w);
         nodes.push(node);
         x += w;
     }
 
-    let rw = measure_series(right, pad);
+    let rw = measure_series(right, pad, box_w);
     let rs = iw.saturating_sub(rw) + 1;
     let mut rx = rs;
     for e in right {
-        let w = measure_elem(e, pad);
-        let (node, _rows) = calc_node(e, rx, wy, wy + 1, pad);
+        let w = measure_elem(e, pad, box_w);
+        let (node, _, _) = calc_node(e, rx, wy, wy + 1, pad, box_w);
         nodes.push(node);
         rx += w;
     }
@@ -260,7 +274,8 @@ fn calc_node(
     wy: usize,
     extra: usize,
     slot_pad: usize,
-) -> (PlanNode, usize) {
+    box_w: usize,
+) -> (PlanNode, usize, usize) {
     match e {
         NetworkElement::Instr(instr) => {
             if is_box(instr) {
@@ -272,6 +287,7 @@ fn calc_node(
                         wy,
                     },
                     bl,
+                    0,
                 )
             } else {
                 (
@@ -280,10 +296,14 @@ fn calc_node(
                         instr: instr.clone(),
                     },
                     0,
+                    0,
                 )
             }
         }
-        NetworkElement::Parallel(branches) => calc_parallel(branches, x, wy, extra, slot_pad),
+        NetworkElement::Parallel(branches) => {
+            let (node, total, extra) = calc_parallel(branches, x, wy, extra, slot_pad, box_w);
+            (node, total, extra)
+        }
     }
 }
 
@@ -293,13 +313,15 @@ fn calc_parallel(
     wy: usize,
     extra_start: usize,
     slot_pad: usize,
-) -> (PlanNode, usize) {
+    box_w: usize,
+) -> (PlanNode, usize, usize) {
     if branches.is_empty() {
         return (
             PlanNode::Instr {
                 x,
                 instr: Instruction::Xic { tag: String::new() },
             },
+            0,
             0,
         );
     }
@@ -308,11 +330,12 @@ fn calc_parallel(
         let mut cx = x + 1;
         let mut ex = extra_start;
         for e in &branches[0] {
-            let (node, rows) = calc_node(e, cx, wy, ex, slot_pad);
+            let (node, box_part, extra_part) = calc_node(e, cx, wy, ex, slot_pad, box_w);
             b0.push(node);
-            cx += measure_elem(e, slot_pad);
-            ex += rows;
+            cx += measure_elem(e, slot_pad, box_w);
+            ex += box_part + extra_part;
         }
+        let total = ex.saturating_sub(extra_start);
         return (
             PlanNode::Parallel(ParallelPlan {
                 x,
@@ -321,13 +344,14 @@ fn calc_parallel(
                 b0,
                 extra: Vec::new(),
             }),
-            ex.saturating_sub(extra_start),
+            total,
+            0,
         );
     }
 
     let widths: Vec<usize> = branches
         .iter()
-        .map(|b| measure_series(b, slot_pad))
+        .map(|b| measure_series(b, slot_pad, box_w))
         .collect();
     let mut max_w = *widths.iter().max().unwrap_or(&0);
     for &w in &widths {
@@ -338,38 +362,46 @@ fn calc_parallel(
 
     let mut b0 = Vec::new();
     let mut cx = x + 1 + pad;
-    let mut nested_rows = 0usize;
+    let mut nested_max = 0usize;
+    let mut nested_sum = 0usize;
 
     for e in &branches[0] {
-        let (node, rows) = calc_node(e, cx, wy, extra_start + nested_rows, slot_pad);
+        let (node, box_part, extra_part) =
+            calc_node(e, cx, wy, extra_start + nested_sum, slot_pad, box_w);
         b0.push(node);
-        cx += measure_elem(e, slot_pad);
-        nested_rows = nested_rows.max(rows);
+        cx += measure_elem(e, slot_pad, box_w);
+        nested_max = nested_max.max(box_part);
+        nested_sum += extra_part;
     }
 
+    let nested_rows = nested_max + nested_sum;
     let mut b_row = extra_start + nested_rows;
     let mut extra_list = Vec::new();
 
     for b in branches.iter().skip(1) {
-        let has_box = branch_has_box(b);
-        let extra_pad = if has_box { 1 } else { 0 };
+        let has_box_at_wire = b.iter().any(element_renders_box_at_wire);
+        let extra_pad = if has_box_at_wire { 1 } else { 0 };
         let tag_r = b_row + extra_pad;
         let wire_r = tag_r + 1;
-        let bw = measure_series(b, slot_pad);
+        let bw = measure_series(b, slot_pad, box_w);
         let p = (max_w.saturating_sub(bw)) / 2;
         let mut bn = Vec::new();
         let mut ec = x + 1 + p;
+        let mut max_extent = 0usize;
         for e in b {
-            let (node, _) = calc_node(e, ec, wire_r, wire_r + 1, slot_pad);
+            let (node, box_part, extra_part) =
+                calc_node(e, ec, wire_r, wire_r + 1, slot_pad, box_w);
             bn.push(node);
-            ec += measure_elem(e, slot_pad);
+            ec += measure_elem(e, slot_pad, box_w);
+            max_extent = max_extent.max(box_part + extra_part);
         }
         extra_list.push((tag_r, bn));
-        b_row = if has_box { wire_r + 4 } else { wire_r + 1 };
+        b_row = wire_r + max_extent + 1;
     }
 
     let max_extra_h = b_row.saturating_sub(extra_start.max(1));
     let total = nested_rows.max(max_extra_h);
+    let extra_only = total.saturating_sub(nested_max);
 
     (
         PlanNode::Parallel(ParallelPlan {
@@ -379,7 +411,8 @@ fn calc_parallel(
             b0,
             extra: extra_list,
         }),
-        total,
+        nested_max,
+        extra_only,
     )
 }
 
@@ -529,22 +562,31 @@ fn slot_width(instr: &Instruction, pad: usize) -> usize {
     s.chars().count().max(l.chars().count()).max(3) + pad
 }
 
-fn measure_series(elements: &[NetworkElement], pad: usize) -> usize {
-    elements.iter().map(|e| measure_elem(e, pad)).sum()
+fn measure_series(elements: &[NetworkElement], pad: usize, box_w: usize) -> usize {
+    elements.iter().map(|e| measure_elem(e, pad, box_w)).sum()
 }
 
-fn measure_elem(e: &NetworkElement, pad: usize) -> usize {
+fn measure_elem(e: &NetworkElement, pad: usize, box_w: usize) -> usize {
     match e {
         NetworkElement::Instr(i) => {
             if is_box(i) {
-                BOX_W
+                box_w
             } else {
                 slot_width(i, pad)
             }
         }
         NetworkElement::Parallel(branches) => {
-            let widths: Vec<usize> = branches.iter().map(|b| measure_series(b, pad)).collect();
-            let max_w = *widths.iter().max().unwrap_or(&0);
+            let widths: Vec<usize> = branches
+                .iter()
+                .map(|b| measure_series(b, pad, box_w))
+                .collect();
+            if branches.len() == 1 {
+                return widths[0] + 3;
+            }
+            let mut max_w = *widths.iter().max().unwrap_or(&0);
+            for &w in &widths {
+                max_w = max_w.max(w + 4);
+            }
             let bpad = (max_w.saturating_sub(widths[0])) / 2;
             if bpad < 2 { widths[0] + 7 } else { max_w + 3 }
         }
@@ -558,8 +600,8 @@ fn render_box(
     wy: usize,
     defaults: Option<&TagDefaults>,
 ) -> usize {
-    let (kind, tag, fields) = box_parts(instr, defaults);
-    let ib = BOX_W - 2;
+    let (kind, tag, fields) = box_parts(instr, defaults, g.box_w);
+    let ib = g.box_w.saturating_sub(2);
 
     g.put_str(wy.saturating_sub(2), x, &format!("+{:-^w$}+", "", w = ib));
     g.put_str(wy.saturating_sub(1), x, &format!("|{:^w$}|", kind, w = ib));
@@ -574,7 +616,12 @@ fn render_box(
     br + 1
 }
 
-fn box_parts(instr: &Instruction, defaults: Option<&TagDefaults>) -> (String, String, Vec<String>) {
+fn box_parts(
+    instr: &Instruction,
+    defaults: Option<&TagDefaults>,
+    box_w: usize,
+) -> (String, String, Vec<String>) {
+    let fw = box_w - 3;
     match instr {
         Instruction::Ton { tag }
         | Instruction::Tof { tag }
@@ -589,25 +636,25 @@ fn box_parts(instr: &Instruction, defaults: Option<&TagDefaults>) -> (String, St
                 Instruction::Ctd { .. } => "CTD",
                 _ => unreachable!(),
             };
-            let fw = BOX_W - 3;
             let pre = fmt_box_param("Pre", "PRE", tag, defaults, fw);
             let acc = fmt_box_param("Acc", "ACC", tag, defaults, fw);
             (kind.to_string(), tag.clone(), vec![pre, acc])
         }
-        Instruction::Res { tag } => (
-            "RES".to_string(),
-            tag.clone(),
-            vec!["IN         ".into(), "Reset      ".into()],
-        ),
-        Instruction::Limit { tag, low, high } => (
-            "LIMIT".to_string(),
-            tag.clone(),
-            vec![
-                "IN         ".into(),
-                format!("Low {:<10}", low),
-                format!("High {:<10}", high),
-            ],
-        ),
+        Instruction::Res { tag } => {
+            let fw = box_w - 3;
+            let inp = format!("{:<fw$}", "IN");
+            let rst = format!("{:<fw$}", "Reset");
+            ("RES".to_string(), tag.clone(), vec![inp, rst])
+        }
+        Instruction::Limit { tag, low, high } => {
+            let fw = box_w - 3;
+            let low_w = fw.saturating_sub(4);
+            let high_w = fw.saturating_sub(5);
+            let inp = format!("{:<fw$}", "IN");
+            let low_s = format!("Low {:<w$}", low, w = low_w);
+            let high_s = format!("High {:<w$}", high, w = high_w);
+            ("LIMIT".to_string(), tag.clone(), vec![inp, low_s, high_s])
+        }
         _ => unreachable!(),
     }
 }
@@ -650,6 +697,43 @@ fn box_below(instr: &Instruction) -> usize {
         _ if is_box(instr) => 2,
         _ => 0,
     }
+}
+
+fn box_tag(instr: &Instruction) -> &str {
+    match instr {
+        Instruction::Ton { tag }
+        | Instruction::Tof { tag }
+        | Instruction::Rto { tag }
+        | Instruction::Ctu { tag }
+        | Instruction::Ctd { tag }
+        | Instruction::Res { tag }
+        | Instruction::Limit { tag, .. } => tag,
+        _ => "",
+    }
+}
+
+fn calc_box_width(networks: &[Network]) -> usize {
+    fn scan(elements: &[NetworkElement], max: &mut usize) {
+        for e in elements {
+            match e {
+                NetworkElement::Instr(i) if is_box(i) => {
+                    let tag = box_tag(i);
+                    *max = (*max).max(tag.len() + 3);
+                }
+                NetworkElement::Parallel(branches) => {
+                    for b in branches {
+                        scan(b, max);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    let mut max = 17usize;
+    for net in networks {
+        scan(&net.elements, &mut max);
+    }
+    max
 }
 
 fn is_out(i: &Instruction) -> bool {
