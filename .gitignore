@@ -27,5 +27,8 @@ node_modules/
 bun.lock
 bun.lockb
 
+# OpenCode
+.opencode/
+
 # Random temp files
 Arquivo de texto.txt
