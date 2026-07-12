@@ -85,6 +85,213 @@ crates/
 | `nested_parallels.rungs` | 9 | Testes de parallels aninhadas: 2-3 branches, boxes, sub-parallels |
 | `sample_teste.rungs` | 2 | Teste extremo: 7 TONs em 3 níveis de aninhamento (`temporizador_teste`, 19 chars) |
 
+## Exemplos
+
+### Semáforo com Pedestre (`SemaforoComCruzamento.rungs`)
+
+Arquivo `.rungs` completo (YAML com tags + ladder text):
+
+```yaml
+version: 4
+origin: studio
+aoi:
+  name: SemaforoComCruzamento
+  description: |-
+    Um semáforo padrão (Verde, Amarelo, Vermelho) para carros,
+    mas com um botão para pedestres.
+
+    Requisitos:
+      - Ciclo normal: Verde (10s) ➔ Amarelo (3s) ➔ Vermelho (10s)
+      - Se um pedestre pressionar o botão (I0.0) enquanto o sinal dos
+        carros estiver Verde, o tempo de Verde deve ser cortado para
+        3 segundos, passando para Amarelo e depois Vermelho.
+      - O sinal do pedestre (Q0.3 - Verde Pedestre) só acende quando
+        o dos carros for Vermelho.
+  tags:
+    input:
+      - name: BotaoPedestreI00
+        dataType: BOOL
+      - name: BootstrapI10
+        dataType: BOOL
+      - name: FinishI11
+        dataType: BOOL
+    output:
+      - name: CarroVerdeQ00
+        dataType: BOOL
+      - name: CarroAmareloQ01
+        dataType: BOOL
+      - name: CarroVermelhoQ02
+        dataType: BOOL
+      - name: PedestreVerdeQ10
+        dataType: BOOL
+      - name: PedestreVermelhoQ11
+        dataType: BOOL
+    local:
+      - name: Temporizador1
+        dataType: TIMER
+        defaultValue:
+          PRE: 10000
+      - name: Temporizador2
+        dataType: TIMER
+        defaultValue:
+          PRE: 3000
+      - name: Temporizador3
+        dataType: TIMER
+        defaultValue:
+          PRE: 10000
+      - name: Temporizador4
+        dataType: TIMER
+        defaultValue:
+          PRE: 3000
+  routines:
+    Logic:
+      type: ld
+      content: >-
+        XIO(FinishI11)[XIC(BootstrapI10),XIC(MemoriaM00)]OTE(MemoriaM00);
+
+        XIC(MemoriaM00)XIO(MemoriaM01)XIO(Temporizador1.DN)
+        XIO(Temporizador2.EN)XIO(Temporizador3.EN)
+        XIO(Temporizador4.DN)TON(Temporizador1);
+
+        [XIC(Temporizador1.DN),XIC(Temporizador2.EN),
+         XIC(Temporizador4.DN)]XIO(Temporizador2.DN)TON(Temporizador2);
+
+        [XIC(Temporizador2.DN),XIC(Temporizador3.EN)]
+        XIO(Temporizador3.DN)TON(Temporizador3);
+
+        [XIC(BotaoPedestreI00),XIC(Temporizador4.TT)]
+        XIO(Temporizador2.EN)XIO(Temporizador3.EN)
+        TON(Temporizador4)OTE(MemoriaM01);
+
+        [XIC(Temporizador1.EN),XIC(Temporizador4.TT)]
+        OTE(CarroVerdeQ00)OTE(PedestreVermelhoQ11);
+
+        XIC(Temporizador2.EN)OTE(CarroAmareloQ01);
+
+        XIC(Temporizador3.EN)OTE(PedestreVerdeQ10)OTE(CarroVermelhoQ02);
+```
+
+ASCII gerado (Rungs 1-4):
+
+```
+ RUNG 0001
+   FinishI11       BootstrapI10                        MemoriaM00
+------[/]-----+--------[ ]---------+---------------( )------+
+              |     MemoriaM00     |                         |
+              +--------[ ]---------+                         |
+
+ RUNG 0002                                    +---------------+
+  MemoriaM00  MemoriaM01  T1.DN  T2.EN  T3.EN |      TON      |
+-----[ ]--------[/]--------[/]------[/]------[/]| Temporizador1 |
+                                                | Pre           |
+                                                | Acc           |
+                                                +---------------+
+
+ RUNG 0003                                    +---------------+
+      T1.DN      T2.DN                        |      TON      |
+-+------[ ]-------+----[/]-------------------| Temporizador2 |
+ |    T2.EN       |                            | Pre           |
+ +------[ ]-------+                            | Acc           |
+ |    T4.DN       |                            +---------------+
+ +------[ ]-------+
+
+ RUNG 0004                                    +---------------+
+      T2.DN      T3.DN                        |      TON      |
+-+------[ ]-------+----[/]-------------------| Temporizador3 |
+ |    T3.EN       |                            | Pre           |
+ +------[ ]-------+                            | Acc           |
+                                               +---------------+
+
+ RUNG 0005                          +---------------+
+ BotaoP.   T2.EN  T3.EN             |      TON      |MemoriaM01
+-+---[ ]-----+----[/]----[/]-------| Temporizador4 |---( )----+
+ | T4.TT     |                      | Pre           |         |
+ +---[ ]-----+                      | Acc           |         |
+                                     +---------------+         |
+
+ RUNG 0006
+  T1.EN              CarroVerde  PedestreVermelho
+-+--[ ]-------------+---( )----------( )----------+
+ | T4.TT            |                              |
+ +--[ ]-------------+                              |
+
+ RUNG 0007
+  T2.EN    CarroAmarelo
+-----[ ]-------( )--------
+
+ RUNG 0008
+  T3.EN    PedestreVerde  CarroVermelho
+-----[ ]-------( )------------( )--------
+```
+
+### Partida Estrela-Triângulo com Reversão (`EstrelaTrianguloComReversao.rungs`)
+
+Arquivo `.rungs` completo (YAML + ladder text):
+
+```yaml
+version: 4
+origin: studio
+aoi:
+  name: EstrelaTrianguloComReversao
+  tags:
+    input:
+      - name: botao_liga_horario     dataType: BOOL
+      - name: botao_desliga          dataType: BOOL  defaultValue: 1
+      - name: rele_termico           dataType: BOOL  defaultValue: 1
+      - name: botao_liga_antihorario dataType: BOOL
+    output:
+      - name: contator_estrela       dataType: BOOL
+      - name: contator_triangulo     dataType: BOOL
+      - name: contator_horario       dataType: BOOL
+      - name: luz_pronto             dataType: BOOL
+      - name: luz_fucionamento       dataType: BOOL
+      - name: contator_antihorario   dataType: BOOL
+    local:
+      - name: temporizador
+        dataType: TIMER
+        defaultValue:
+          PRE: 6000
+  routines:
+    Logic:
+      type: ld
+      content: >-
+        XIC(rele_termico)XIC(botao_desliga)
+        [XIC(botao_liga_horario),XIC(contator_horario)]
+        XIO(contator_antihorario)OTE(contator_horario);
+
+        XIC(rele_termico)XIC(botao_desliga)
+        [XIC(botao_liga_antihorario),XIC(contator_antihorario)]
+        XIO(contator_horario)OTE(contator_antihorario);
+
+        [XIC(contator_horario),XIC(contator_antihorario)]
+        XIO(contator_triangulo)TON(temporizador);
+
+        [XIC(contator_horario),XIC(contator_antihorario)]
+        XIO(temporizador.DN)XIO(contator_triangulo)
+        OTE(contator_estrela);
+
+        [XIC(contator_horario),XIC(contator_antihorario)]
+        [XIC(temporizador.DN),XIC(contator_triangulo)]
+        XIO(contator_estrela)OTE(contator_triangulo);
+```
+
+ASCII gerado (Rung 5 — a mais complexa):
+
+```
+ RUNG 0005
+   contator_horario    temporizador.DN  contator_estrela  contator_triangulo
+-+-------[ ]--------+-----[/]----------+------[/]--------------( )----
+ | contator_antihor |  contator_triang |
+ +-------[ ]--------+-----[ ]----------+
+```
+
+### Como gerar
+
+```bash
+cargo run -p cli -- samples/SemaforoComCruzamento.rungs -o /tmp
+xdg-open /tmp/SemaforoComCruzamento.html
+```
+
 ## Guardrails
 
 Antes de qualquer mudança, execute:
